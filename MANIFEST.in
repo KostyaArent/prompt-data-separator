@@ -1,0 +1,7 @@
+include CHANGELOG.md
+include EXAMPLES.md
+include LICENSE
+include README.md
+recursive-include examples *.py
+recursive-include tests *.py
+include src/prompt_data_separator/py.typed

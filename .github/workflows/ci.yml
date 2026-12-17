@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: |
+          uv run ruff check src tests examples
+          uv run ruff format --check src tests examples
+
+      - name: Type check
+        run: uv run mypy src examples
+
+      - name: Test
+        run: uv run pytest --cov=prompt_data_separator --cov-report=term-missing
+
+      - name: Examples
+        run: uv run python examples/stress_real_prompts.py
+
+      - name: Check dependencies
+        run: uv pip check
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Build distributions
+        run: uv build
+
+      - name: Validate distributions
+        run: uv run twine check --strict dist/*
+
+      - name: Install wheel
+        run: |
+          uv venv --clear
+          uv pip install --python .venv/bin/python dist/*.whl
+
+      - name: Smoke test wheel
+        run: |
+          .venv/bin/python - <<'PY'
+          from prompt_data_separator import separate
+
+          result = separate('До {"a": 1} После')
+          assert result.text_segments == ("До", "После")
+          assert [part.type for part in result.parts] == ["text", "data", "text"]
+          assert result.data[0].value == {"a": 1}
+          print("wheel smoke test: OK")
+          PY
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/*
+          if-no-files-found: error
