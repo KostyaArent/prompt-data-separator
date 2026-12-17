@@ -46,6 +46,11 @@ dependencies = [
     "PyYAML>=6.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/KostyaArent/prompt-data-separator"
+Repository = "https://github.com/KostyaArent/prompt-data-separator"
+Issues = "https://github.com/KostyaArent/prompt-data-separator/issues"
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",
